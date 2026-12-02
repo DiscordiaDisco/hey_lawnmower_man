@@ -96,7 +96,9 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     try {
       const swUrl = new URL('sw.js', document.baseURI).href;
-      navigator.serviceWorker.register(swUrl).catch((err) => {
+      navigator.serviceWorker.register(swUrl, { updateViaCache: 'none' }).then((reg) => {
+        reg.update().catch(() => undefined);
+      }).catch((err) => {
         console.warn('[PWA] Service worker registration skipped:', err);
       });
     } catch {

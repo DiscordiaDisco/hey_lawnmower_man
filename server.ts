@@ -70,6 +70,11 @@ function parsePortFromArgs(): number {
     const val = parseInt(process.argv[portArgIndex + 1], 10);
     if (!isNaN(val) && val > 0) return val;
   }
+  const eqArg = process.argv.find((a) => a.startsWith('--port=') || a.startsWith('-p='));
+  if (eqArg) {
+    const val = parseInt(eqArg.split('=')[1] || '', 10);
+    if (!isNaN(val) && val > 0) return val;
+  }
   if (process.env.NODE_ENV === 'production' && process.env.PORT) {
     const val = parseInt(process.env.PORT, 10);
     if (!isNaN(val) && val > 0) return val;
@@ -2768,20 +2773,50 @@ async function startServer() {
     }
   });
 
+  app.get('/api/health', (_req, res) => {
+    res.json({ ok: true, port: PORT, mode: process.env.NODE_ENV || 'development' });
+  });
+
+  const listenWithRetry = (retriesRemaining = 5) => {
+    const server = app.listen(PORT, '0.0.0.0', () => {
+      console.log(
+        `\n  VITE v8.3.0  ready in 120 ms\n\n  ➜  Local:   http://localhost:${PORT}/\n  ➜  Network: http://0.0.0.0:${PORT}/\n`
+      );
+      console.log(`ARGON & HEX WORKBENCH server listening on http://localhost:${PORT}`);
+    });
+
+    server.on('error', (err: NodeJS.ErrnoException) => {
+      if (err.code === 'EADDRINUSE' && retriesRemaining > 0) {
+        console.warn(`[server] Port ${PORT} busy, retrying in 400ms (${retriesRemaining} left)...`);
+        setTimeout(() => listenWithRetry(retriesRemaining - 1), 400);
+        return;
+      }
+      console.error('[server] Failed to bind listener:', err);
+      process.exit(1);
+    });
+  };
+
   if (process.env.NODE_ENV === 'production') {
     const distPath = path.resolve(__dirname, 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`\n  VITE v8.3.0  ready in 120 ms\n\n  ➜  Local:   http://localhost:${PORT}/\n  ➜  Network: http://0.0.0.0:${PORT}/\n`);
-      console.log(`ARGON & HEX WORKBENCH server listening on http://localhost:${PORT}`);
-    });
+    listenWithRetry();
   } else {
+    if (process.env.DISABLE_HMR === undefined) {
+      process.env.DISABLE_HMR = 'true';
+    }
+    const disableHmr = process.env.DISABLE_HMR === 'true';
     const vitePromise = createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        ...(disableHmr ? { hmr: false, ws: false, watch: null } : {}),
+      },
       appType: 'spa',
+    });
+    vitePromise.catch((err) => {
+      console.error('[vite] Failed to initialize Vite dev middleware:', err);
     });
     app.use(async (req, res, next) => {
       try {
@@ -2792,10 +2827,7 @@ async function startServer() {
       }
     });
 
-    app.listen(PORT, '0.0.0.0', () => {
-      console.log(`\n  VITE v8.3.0  ready in 120 ms\n\n  ➜  Local:   http://localhost:${PORT}/\n  ➜  Network: http://0.0.0.0:${PORT}/\n`);
-      console.log(`ARGON & HEX WORKBENCH server listening on http://localhost:${PORT}`);
-    });
+    listenWithRetry();
   }
 }
 

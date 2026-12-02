@@ -69,6 +69,8 @@ import {
   FileJson,
   Flame,
   RotateCcw,
+  Cpu,
+  Gauge,
 } from 'lucide-react';
 
 interface SystemSyncModalProps {
@@ -154,7 +156,7 @@ export const SystemSyncModal: React.FC<SystemSyncModalProps> = ({
   onOpenStaffQuarters,
   onOpenHouseholdAvatarUploader,
   onConfirmNewChatAndReturn,
-  activeBrainModel = 'deepseek-chat',
+  activeBrainModel = 'gemini-4-neon',
   onChangeActiveBrainModel,
   staffBrainModel = 'gemini-3.8-flash',
   onChangeStaffBrainModel,
@@ -256,6 +258,10 @@ export const SystemSyncModal: React.FC<SystemSyncModalProps> = ({
       setLocalRpSnippet(propRpInjectionSnippet);
     }
   }, [propRpInjectionSnippet]);
+
+  const effectiveThinkingLevel = propThinkingLevel ?? thinkingLevel;
+  const effectiveThinkingBudget =
+    typeof propThinkingBudget === 'number' ? propThinkingBudget : thinkingBudget;
 
   const effectiveRpEnabled =
     propRpModeEnabled !== undefined ? propRpModeEnabled : localRpEnabled;
@@ -821,23 +827,58 @@ export const SystemSyncModal: React.FC<SystemSyncModalProps> = ({
       >
         {settingsTab === 'engine' && (
           <>
-            {/* Native Thinking & Reasoning Level Control (Official Gemini 4 Argon Specs) */}
-            <section className="w-full min-w-0 max-w-full overflow-hidden break-words box-border p-3.5 sm:p-4 rounded-xl bubble-smoked-glass space-y-3.5 border border-[#c59b47]/80">
+            {/* Active Brain & Gemini 4 Thinking Effort Control */}
+            <section className="w-full min-w-0 max-w-full overflow-hidden break-words box-border p-3.5 sm:p-4 rounded-xl bg-[rgba(230,168,181,0.08)] space-y-3.5 border border-[#D4AF37]/80">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm sm:text-base font-bold text-[#f5ead8] flex items-center gap-2">
-                    <span>🧠</span>
-                    <span>Gemini 4 Thinking Level &amp; Reasoning</span>
+                <div className="min-w-0">
+                  <h3 className="text-sm sm:text-base font-bold text-[#f6e6eb] flex items-center gap-2">
+                    <Cpu className="w-4 h-4 text-[#D4AF37] shrink-0" />
+                    <span>Primary Active Brain &amp; Thinking Effort</span>
                   </h3>
-                  <p className="text-xs text-[#cbb693] font-mono leading-relaxed">
-                    Official specs use <code className="text-[#e6c88c]">thinkingConfig: &#123; thinkingLevel: &quot;low&quot; | &quot;medium&quot; | &quot;high&quot; &#125;</code>. Auto-defaults on brain switch: Argon, Carbon &amp; Neon → <code className="text-[#e6c88c]">medium</code> · Hydrogen → <code className="text-[#e6c88c]">high</code>.
+                  <p className="text-xs text-[#E6A8B5]/85 font-mono leading-relaxed mt-0.5">
+                    Auto-defaults on model switch: Argon, Carbon &amp; Neon → <code className="text-[#D4AF37]">medium</code> · Hydrogen → <code className="text-[#D4AF37]">high</code>.
                   </p>
                 </div>
                 <div className="shrink-0">
-                  <span className="px-2.5 py-1 rounded-lg bg-[#24171d] border border-[#a88243]/60 font-mono text-xs font-bold text-[#ffd700]">
-                    ⚡ {thinkingLevel.toUpperCase()} ({thinkingLevel === 'low' ? '1K tok' : thinkingLevel === 'high' ? '8K tok' : '2K tok'})
+                  <span
+                    data-testid="system-brain-effort-indicator"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#161215]/90 border border-[#D4AF37]/60 font-mono text-xs font-bold text-[#ffe5a3]"
+                  >
+                    <Gauge className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+                    <span>
+                      {effectiveThinkingLevel.toUpperCase()} ({effectiveThinkingLevel === 'low' ? '1K tok' : effectiveThinkingLevel === 'high' ? '8K tok' : '2K tok'})
+                      {effectiveThinkingLevel === getDefaultThinkingLevelForModel(activeBrainModel) ? ' · Default' : ' · Custom'}
+                    </span>
                   </span>
                 </div>
+              </div>
+
+              {/* Argon Primary Brain Dropdown */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0 max-w-full pt-1">
+                <label
+                  htmlFor="argon-brain-model-select"
+                  className="text-xs font-mono font-bold text-[#ffe5a3] break-words flex items-center gap-1.5"
+                >
+                  <span>Argon Primary Active Brain:</span>
+                </label>
+                <select
+                  id="argon-brain-model-select"
+                  data-testid="argon-brain-model-select"
+                  value={activeBrainModel}
+                  onChange={(e) => onChangeActiveBrainModel?.(e.target.value)}
+                  className="w-full sm:w-auto min-w-0 sm:min-w-[260px] max-w-full overflow-hidden text-ellipsis min-h-[44px] px-3 rounded-xl font-mono text-xs text-[#ffe5a3] font-bold cursor-pointer border border-[#D4AF37]/80 bg-[#161215]"
+                >
+                  {!BRAIN_ENGINE_OPTIONS.some((opt) => opt.id === activeBrainModel) && activeBrainModel && (
+                    <option value={activeBrainModel} className="bg-[#161215] text-[#f5ead8] font-mono">
+                      {activeBrainModel}
+                    </option>
+                  )}
+                  {BRAIN_ENGINE_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id} className="bg-[#161215] text-[#f5ead8] font-mono">
+                      {opt.label} ({opt.shortBadge})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Official Thinking Level Selector */}
@@ -849,21 +890,21 @@ export const SystemSyncModal: React.FC<SystemSyncModalProps> = ({
                       id: 'low' as ThinkingLevel,
                       label: 'Low',
                       badge: '"low"',
-                      desc: 'Fast reasoning (~1K tokens)',
+                      desc: 'Fast (~1K tok)',
                       budgetVal: 1024,
                     },
                     {
                       id: 'medium' as ThinkingLevel,
                       label: 'Medium',
                       badge: '"medium"',
-                      desc: 'Balanced roleplay & tools (~2K tokens)',
+                      desc: 'Balanced (~2K tok)',
                       budgetVal: 2048,
                     },
                     {
                       id: 'high' as ThinkingLevel,
                       label: 'High',
                       badge: '"high"',
-                      desc: 'Deep internal reasoning (~8K tokens)',
+                      desc: 'Deep (~8K tok)',
                       budgetVal: 8192,
                     },
                   ].map((preset) => (
@@ -880,17 +921,17 @@ export const SystemSyncModal: React.FC<SystemSyncModalProps> = ({
                         onChangeThinkingBudget?.(preset.budgetVal);
                       }}
                       className={`min-h-[48px] p-2 rounded-xl text-center border cursor-pointer transition-all ${
-                        thinkingLevel === preset.id
-                          ? 'bg-[#4a3420] border-[#ffd700] text-[#fff6e5] shadow-md ring-1 ring-[#ffd700]/50'
-                          : 'bg-[#180f14] border-[#6b5331]/40 text-[#cbb693] hover:border-[#c59b47]'
+                        effectiveThinkingLevel === preset.id
+                          ? 'bg-[rgba(230,168,181,0.18)] border-[#D4AF37] text-[#ffe5a3] shadow-md ring-1 ring-[#D4AF37]/50'
+                          : 'bg-[#161215] border-[#E6A8B5]/35 text-[#E6A8B5]/80 hover:border-[#D4AF37]'
                       }`}
                     >
                       <div className="font-bold font-serif text-xs">
                         {preset.label}
                         {brainDefaultLevel === preset.id ? ' (Default)' : ''}
                       </div>
-                      <div className="text-[10px] opacity-80 font-mono text-[#ffd700]">{preset.badge}</div>
-                      <div className="text-[9px] opacity-70 font-mono mt-0.5">{preset.desc}</div>
+                      <div className="text-[10px] opacity-85 font-mono text-[#D4AF37]">{preset.badge}</div>
+                      <div className="text-[9px] opacity-75 font-mono mt-0.5">{preset.desc}</div>
                     </button>
                   ));
                 })()}
@@ -987,31 +1028,8 @@ export const SystemSyncModal: React.FC<SystemSyncModalProps> = ({
             </span>
           </div>
 
-          {/* 1-Tap Active Brain Switcher Dropdown for Argon + Staff Brain Selector */}
+          {/* Staff Brain Selector & Context Window */}
           <div className="p-2.5 rounded-xl bg-[#140e0b]/90 border border-[#8e6d3b]/50 space-y-2.5 min-w-0 max-w-full overflow-hidden">
-            {/* Argon Primary Brain Dropdown */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0 max-w-full overflow-hidden">
-              <label
-                htmlFor="argon-brain-model-select"
-                className="text-xs font-mono font-bold text-[#e6c88c] break-words flex items-center gap-1.5"
-              >
-                <span>⚡ Argon Primary Active Brain:</span>
-              </label>
-              <select
-                id="argon-brain-model-select"
-                data-testid="argon-brain-model-select"
-                value={activeBrainModel}
-                onChange={(e) => onChangeActiveBrainModel?.(e.target.value)}
-                className="w-full sm:w-auto min-w-[260px] max-w-full overflow-hidden text-ellipsis h-10 px-3 rounded-lg gilded-input-well font-mono text-xs text-[#ffe5a3] font-bold cursor-pointer border border-[#c59b47]/80 bg-[#1a1114]"
-              >
-                {BRAIN_ENGINE_OPTIONS.map((opt) => (
-                  <option key={opt.id} value={opt.id} className="bg-[#16100d] text-[#f5ead8] font-mono">
-                    {opt.label} ({opt.shortBadge})
-                  </option>
-                ))}
-              </select>
-            </div>
-
             {/* Staff Quarters Default Brain Selector */}
             <div className="pt-2 border-t border-[#6b5331]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0 max-w-full overflow-hidden">
               <label

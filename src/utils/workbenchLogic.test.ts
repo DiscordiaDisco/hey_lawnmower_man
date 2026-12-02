@@ -4914,21 +4914,43 @@ test('gemini-4-neon is wired into Argon Primary Active Brain and effort defaults
   assert.equal(resolveDefaultThinkingLevelForModel('gemini-4-neon'), 'medium');
   assert.equal(resolveDefaultThinkingLevelForModel('gemini-4-hydrogen'), 'high');
 
-  // 3. App.tsx auto-switches effort level whenever active brain changes
+  // 3. App.tsx auto-switches effort level whenever active brain changes and keeps chat header uncluttered (no brain/effort bar in chat)
   const appSource = fs.readFileSync(path.resolve(process.cwd(), 'src/App.tsx'), 'utf-8');
   const brainHandlerIdx = appSource.indexOf('const handleChangeActiveBrainModel =');
   assert.ok(brainHandlerIdx !== -1);
-  const handlerSnippet = appSource.slice(brainHandlerIdx, brainHandlerIdx + 360);
-  assert.ok(handlerSnippet.includes('getDefaultThinkingLevelForModel(nextModel)'));
-  assert.ok(handlerSnippet.includes('handleChangeThinkingLevel(autoEffort)'));
+  const handlerSnippet = appSource.slice(brainHandlerIdx, brainHandlerIdx + 750);
+  assert.ok(handlerSnippet.includes('getDefaultThinkingLevelForModel(effectiveNext)'));
+  assert.ok(handlerSnippet.includes('setThinkingLevel(autoEffort)'));
+  assert.ok(handlerSnippet.includes('saveThinkingLevel(autoEffort)'));
+  assert.equal(appSource.includes('data-testid="header-brain-effort-bar"'), false);
+  assert.equal(appSource.includes('data-testid="header-brain-model-select"'), false);
+  assert.equal(appSource.includes('data-testid="header-thinking-effort-controls"'), false);
+
+  // 4. SystemSyncModal.tsx renders Active Brain dropdown + Thinking Effort controls cleanly inside System menu
+  const settingsSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/SystemSyncModal.tsx'),
+    'utf-8'
+  );
+  assert.ok(settingsSource.includes('data-testid="argon-brain-model-select"'));
+  assert.ok(settingsSource.includes('data-testid="system-brain-effort-indicator"'));
+  assert.ok(settingsSource.includes('data-testid={`thinking-level-${preset.id}`}'));
+
+  // 5. gemini-4-neon is prominently wired as a selectable primary brain option before Dec 15 Argon retirement
+  const neonOpt = BRAIN_ENGINE_OPTIONS.find((b) => b.id === 'gemini-4-neon');
+  assert.ok(neonOpt && neonOpt.label.includes('Frontier Checkpoint'));
+  const staffSource = fs.readFileSync(
+    path.resolve(process.cwd(), 'src/components/StaffModals.tsx'),
+    'utf-8'
+  );
+  assert.ok(staffSource.includes('BRAIN_ENGINE_OPTIONS.map'));
 });
 
-test('All Gemini API calls (visible & background/hidden) enforce all 5 safety settings set to OFF', async () => {
+test('All Gemini API calls (runClientChatTurn, workbenchLogic.ts, & server.ts) enforce all 5 safety settings set to BLOCK_NONE', async () => {
   const fs = await import('node:fs');
   const path = await import('node:path');
   const { HarmBlockThreshold, HarmCategory } = await import('@google/genai');
 
-  // 1. PERMISSIVE_GEMINI_SAFETY_SETTINGS & withAllSafetySettingsOff cover all 5 categories with OFF
+  // 1. PERMISSIVE_GEMINI_SAFETY_SETTINGS & withAllSafetySettingsOff cover all 5 categories with BLOCK_NONE
   assert.equal(PERMISSIVE_GEMINI_SAFETY_SETTINGS.length, 5);
   const categories = PERMISSIVE_GEMINI_SAFETY_SETTINGS.map((s) => s.category);
   assert.ok(categories.includes(HarmCategory.HARM_CATEGORY_HARASSMENT));
@@ -4937,12 +4959,12 @@ test('All Gemini API calls (visible & background/hidden) enforce all 5 safety se
   assert.ok(categories.includes(HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT));
   assert.ok(categories.includes(HarmCategory.HARM_CATEGORY_CIVIC_INTEGRITY));
   for (const s of PERMISSIVE_GEMINI_SAFETY_SETTINGS) {
-    assert.equal(s.threshold, HarmBlockThreshold.OFF);
+    assert.equal(s.threshold, HarmBlockThreshold.BLOCK_NONE);
   }
 
   const wrapped = withAllSafetySettingsOff({ systemInstruction: 'test' });
   assert.equal(wrapped.safetySettings.length, 5);
-  assert.ok(wrapped.safetySettings.every((s) => s.threshold === HarmBlockThreshold.OFF));
+  assert.ok(wrapped.safetySettings.every((s) => s.threshold === HarmBlockThreshold.BLOCK_NONE));
 
   // 2. Runtime verification of executeGeminiGenerateContent & executeGeminiGenerateContentStream
   const capturedConfigs: Array<Record<string, unknown>> = [];
@@ -4992,7 +5014,7 @@ test('All Gemini API calls (visible & background/hidden) enforce all 5 safety se
   for (const cfg of capturedConfigs) {
     const safety = cfg.safetySettings as Array<{ threshold: string }>;
     assert.ok(Array.isArray(safety) && safety.length === 5);
-    assert.ok(safety.every((s) => s.threshold === HarmBlockThreshold.OFF));
+    assert.ok(safety.every((s) => s.threshold === HarmBlockThreshold.BLOCK_NONE));
   }
 
   // 3. Exhaustive audit: every direct ai.models.generateContent / generateContentStream in workbenchLogic.ts and server.ts uses withAllSafetySettingsOff
@@ -5008,6 +5030,21 @@ test('All Gemini API calls (visible & background/hidden) enforce all 5 safety se
         `${relPath} call at offset ${idx} is missing withAllSafetySettingsOff`
       );
     }
+  }
+
+  // 4. Exhaustive audit: every generateContentWithAutoFallback invocation in workbenchLogic.ts (outside its own definition) passes withAllSafetySettingsOff or adjusted.config
+  const wbSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/utils/workbenchLogic.ts'), 'utf-8');
+  const fallbackMatches = [...wbSrc.matchAll(/generateContentWithAutoFallback\s*\(\s*\{/g)];
+  assert.ok(fallbackMatches.length >= 16);
+  for (const m of fallbackMatches) {
+    const idx = m.index ?? 0;
+    const callWindow = wbSrc.slice(idx, idx + 1500);
+    assert.ok(
+      callWindow.includes('withAllSafetySettingsOff') ||
+        callWindow.includes('config: initialConfig') ||
+        callWindow.includes('config: adjusted.config'),
+      `workbenchLogic.ts generateContentWithAutoFallback call at offset ${idx} is missing explicit safetySettings BLOCK_NONE config`
+    );
   }
 });
 

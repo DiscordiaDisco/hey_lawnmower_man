@@ -13,28 +13,28 @@ export const DEFAULT_EMPTY_TURN_RETRY_DELAYS_MS = [1500, 2000] as const;
 export const PERMISSIVE_GEMINI_SAFETY_SETTINGS = [
   {
     category: HarmCategory.HARM_CATEGORY_HARASSMENT,
-    threshold: HarmBlockThreshold.OFF,
+    threshold: HarmBlockThreshold.BLOCK_NONE,
   },
   {
     category: HarmCategory.HARM_CATEGORY_HATE_SPEECH,
-    threshold: HarmBlockThreshold.OFF,
+    threshold: HarmBlockThreshold.BLOCK_NONE,
   },
   {
     category: HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT,
-    threshold: HarmBlockThreshold.OFF,
+    threshold: HarmBlockThreshold.BLOCK_NONE,
   },
   {
     category: HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
-    threshold: HarmBlockThreshold.OFF,
+    threshold: HarmBlockThreshold.BLOCK_NONE,
   },
   {
     category: HarmCategory.HARM_CATEGORY_CIVIC_INTEGRITY,
-    threshold: HarmBlockThreshold.OFF,
+    threshold: HarmBlockThreshold.BLOCK_NONE,
   },
 ];
 
 /**
- * Ensures any Gemini API config always carries all safety categories set to OFF.
+ * Ensures any Gemini API config always carries all safety categories set to BLOCK_NONE.
  */
 export function withAllSafetySettingsOff<T extends Record<string, unknown>>(
   config?: T

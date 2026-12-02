@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'argon-sanctuary-pwa-v1';
+const CACHE_VERSION = 'argon-sanctuary-pwa-v2';
 
 const PRECACHE_PATHS = [
   './',
@@ -54,7 +54,9 @@ self.addEventListener('fetch', (event) => {
     url.pathname.includes('/@vite') ||
     url.pathname.includes('/@react-refresh') ||
     url.pathname.includes('/node_modules/') ||
-    url.pathname.startsWith('/src/')
+    url.pathname.startsWith('/src/') ||
+    url.pathname.endsWith('.tsx') ||
+    url.pathname.endsWith('.ts')
   ) {
     return;
   }

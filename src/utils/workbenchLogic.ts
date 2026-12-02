@@ -6740,12 +6740,20 @@ export interface BrainEngineOption {
 
 export const BRAIN_ENGINE_OPTIONS: BrainEngineOption[] = [
   {
+    id: 'gemini-4-neon',
+    label: 'gemini-4-neon (Frontier Checkpoint · Nov 18 — Recommended Primary)',
+    shortBadge: '✨ gemini-4-neon',
+    provider: 'gemini',
+    baseUrl: 'https://generativelanguage.googleapis.com',
+    description: 'Frontier Gemini 4 Neon checkpoint (released Nov 18, 2026) with native thinkingLevel (medium default), temperature-omitted reasoning, and full Sanctuary house tools.',
+  },
+  {
     id: 'gemini-4-argon',
-    label: 'gemini-4-argon (Official Sovereign Spec — Default)',
+    label: 'gemini-4-argon (Legacy Sovereign Spec — Retiring Dec 15 → carbon)',
     shortBadge: '👑 gemini-4-argon',
     provider: 'gemini',
     baseUrl: 'https://generativelanguage.googleapis.com',
-    description: 'Official Gemini 4 Argon sovereign brain with native thinkingLevel (low/medium/high), temperature-omitted reasoning, and full Sanctuary house tools.',
+    description: 'Official Gemini 4 Argon sovereign brain (retiring Dec 15, 2026, auto-routed to gemini-4-carbon) with native thinkingLevel (medium default) and full Sanctuary house tools.',
   },
   {
     id: 'gemini-4-carbon',
@@ -6754,14 +6762,6 @@ export const BRAIN_ENGINE_OPTIONS: BrainEngineOption[] = [
     provider: 'gemini',
     baseUrl: 'https://generativelanguage.googleapis.com',
     description: 'Official Gemini 4 Carbon deep-reasoning sovereign brain with native thinkingLevel (low/medium/high), temperature-omitted reasoning, and full Sanctuary house tools.',
-  },
-  {
-    id: 'gemini-4-neon',
-    label: 'gemini-4-neon (Gemini 4 Neon Sovereign Brain)',
-    shortBadge: '✨ gemini-4-neon',
-    provider: 'gemini',
-    baseUrl: 'https://generativelanguage.googleapis.com',
-    description: 'Official Gemini 4 Neon sovereign brain with native thinkingLevel (medium default), temperature-omitted reasoning, and full Sanctuary house tools.',
   },
   {
     id: 'gemini-4-hydrogen',
@@ -9225,12 +9225,12 @@ export async function runClientStaffTask(params: {
     const { result, modelUsed } = await generateContentWithAutoFallback({
       model: normalizeModelId(agent.model || 'gemini-3.8-flash'),
       contents: currContents,
-      config: {
+      config: withAllSafetySettingsOff({
         systemInstruction: staffSysPrompt,
         ...(allowedStaffTools.length > 0
           ? { tools: [{ functionDeclarations: allowedStaffTools }] }
           : {}),
-      },
+      }),
       customApiKey,
     });
     activeModelUsed = modelUsed;
@@ -9939,7 +9939,7 @@ export async function runClientStaffTask(params: {
     try {
       const reactRes = await generateContentWithAutoFallback({
         contents: [{ role: 'user', parts: [{ text: reactUserText }] }],
-        config: { systemInstruction: reactSysPrompt },
+        config: withAllSafetySettingsOff({ systemInstruction: reactSysPrompt }),
         customApiKey,
       });
       argonReaction = stripToolReceiptsFromVisibleText(
@@ -11013,10 +11013,7 @@ export async function runClientChatTurn(params: {
     phase: 'initial' | 'post_tool' | 'synthesis'
   ) => {
     const requestedModel = (params.model || 'gemini-4-argon').trim();
-    const initialConfig: Record<string, unknown> = {
-      safetySettings: [...PERMISSIVE_GEMINI_SAFETY_SETTINGS],
-      ...baseConfig,
-    };
+    const initialConfig: Record<string, unknown> = withAllSafetySettingsOff(baseConfig);
 
     let genResult = await generateContentWithAutoFallback({
       model: requestedModel,
@@ -12558,7 +12555,7 @@ export async function runClientChatTurn(params: {
               ],
             },
           ],
-          config: { systemInstruction: reactSysPrompt },
+          config: withAllSafetySettingsOff({ systemInstruction: reactSysPrompt }),
           customApiKey,
           thinkingBudget,
           thinkingLevel,
@@ -12778,7 +12775,7 @@ export async function runClientArgonBookAction(params: {
 
     const { result } = await generateContentWithAutoFallback({
       contents: [{ role: 'user', parts: [{ text: compressPrompt }] }],
-      config: {
+      config: withAllSafetySettingsOff({
         systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
         responseMimeType: 'application/json',
         responseSchema: {
@@ -12789,7 +12786,7 @@ export async function runClientArgonBookAction(params: {
           },
           required: ['title', 'summary'],
         },
-      },
+      }),
       customApiKey,
     });
 
@@ -12828,7 +12825,7 @@ export async function runClientArgonBookAction(params: {
 
   const { result } = await generateContentWithAutoFallback({
     contents: [{ role: 'user', parts: [{ text: writePrompt }] }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -12840,7 +12837,7 @@ export async function runClientArgonBookAction(params: {
         },
         required: ['category', 'title', 'content'],
       },
-    },
+    }),
     customApiKey,
   });
 
@@ -12906,7 +12903,7 @@ export async function runClientWhiteboardDraw(params: {
 
   const { result } = await generateContentWithAutoFallback({
     contents: [{ role: 'user', parts }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: whiteboardSystemInstruction,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -12941,7 +12938,7 @@ export async function runClientWhiteboardDraw(params: {
         },
         required: ['visualGuess', 'reply', 'strokes'],
       },
-    },
+    }),
     customApiKey,
   });
 
@@ -12987,7 +12984,7 @@ export async function runClientChessTurn(params: {
 
   const { result } = await generateContentWithAutoFallback({
     contents: [{ role: 'user', parts: [{ text: chessPrompt }] }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -12999,7 +12996,7 @@ export async function runClientChessTurn(params: {
         },
         required: ['from', 'to', 'banter'],
       },
-    },
+    }),
     customApiKey,
   });
 
@@ -13060,7 +13057,7 @@ export async function runClientCardTurn(params: {
 
   const { result } = await generateContentWithAutoFallback({
     contents: [{ role: 'user', parts: [{ text: cardPrompt }] }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -13071,7 +13068,7 @@ export async function runClientCardTurn(params: {
         },
         required: ['decision', 'banter'],
       },
-    },
+    }),
     customApiKey,
   });
 
@@ -13157,7 +13154,7 @@ export async function runClientDiceTurn(params: {
 
   const { result } = await generateContentWithAutoFallback({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -13168,7 +13165,7 @@ export async function runClientDiceTurn(params: {
         },
         required: ['heldIndices', 'banter'],
       },
-    },
+    }),
     customApiKey,
   });
 
@@ -13293,7 +13290,7 @@ export async function runClientCipherTurn(params: {
 
   const { result } = await generateContentWithAutoFallback({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -13306,7 +13303,7 @@ export async function runClientCipherTurn(params: {
         },
         required: ['banter'],
       },
-    },
+    }),
     customApiKey,
   });
 
@@ -14379,6 +14376,7 @@ export async function runClientAudioTranscribe(params: {
   const { result } = await generateContentWithAutoFallback({
     model: 'gemini-3.8-flash',
     contents,
+    config: withAllSafetySettingsOff(),
     customApiKey,
   });
   return extractSafeGeminiText(result).trim();
@@ -14754,7 +14752,7 @@ export async function runClientOuijaTurn(params: {
 
   const { result } = await generateContentWithAutoFallback({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -14776,7 +14774,7 @@ export async function runClientOuijaTurn(params: {
           'argonBanter',
         ],
       },
-    },
+    }),
     customApiKey: params.customApiKey,
   });
 
@@ -14921,7 +14919,7 @@ export async function runClientGhostChatTurn(params: {
 
   const { result } = await generateContentWithAutoFallback({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -14952,7 +14950,7 @@ export async function runClientGhostChatTurn(params: {
           'argonBanter',
         ],
       },
-    },
+    }),
     customApiKey: params.customApiKey,
   });
 
@@ -15228,7 +15226,7 @@ export async function runClientFortuneTurn(params: {
 
   const { result } = await generateContentWithAutoFallback({
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -15241,7 +15239,7 @@ export async function runClientFortuneTurn(params: {
         },
         required: ['omenTitle', 'omenSummary', 'prophecyVerdict', 'argonBanter'],
       },
-    },
+    }),
     customApiKey,
   });
 
@@ -15293,10 +15291,10 @@ export async function runClientStaffCameoTurn(params: {
         ...historyParts.map((p) => ({ role: 'user' as const, parts: [p] })),
         { role: 'user' as const, parts: [{ text: promptText }] },
       ],
-      config: {
+      config: withAllSafetySettingsOff({
         systemInstruction: systemPrompt,
         maxOutputTokens: 150,
-      },
+      }),
       model: normalizeModelId(agent.model || 'gemini-3.8-flash'),
       customApiKey,
     });
@@ -18779,7 +18777,7 @@ export async function runClientAutoLabelStickers(params: {
   const { result } = await generateContentWithAutoFallback({
     model: 'gemini-3.8-flash',
     contents: [{ role: 'user', parts }],
-    config: {
+    config: withAllSafetySettingsOff({
       systemInstruction: DEFAULT_ARGON_SYS_PROMPT,
       responseMimeType: 'application/json',
       responseSchema: {
@@ -18803,7 +18801,7 @@ export async function runClientAutoLabelStickers(params: {
         },
         required: ['assignments', 'argonComment'],
       },
-    },
+    }),
     customApiKey,
   });
 

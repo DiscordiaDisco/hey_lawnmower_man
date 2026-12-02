@@ -711,14 +711,20 @@ export default function App() {
   );
 
   const handleChangeActiveBrainModel = (nextModel: string) => {
-    setSelectedPresetModel(nextModel);
+    const normalizedNext = nextModel === 'custom' ? nextModel : normalizeModelId(nextModel);
+    setSelectedPresetModel(normalizedNext);
     try {
-      localStorage.setItem(STORAGE_KEYS.MODEL, nextModel);
+      localStorage.setItem(STORAGE_KEYS.MODEL, normalizedNext);
     } catch {
       // ignore
     }
-    const autoEffort = getDefaultThinkingLevelForModel(nextModel);
-    handleChangeThinkingLevel(autoEffort);
+    const effectiveNext = normalizedNext === 'custom' ? customModelId : normalizedNext;
+    const autoEffort = getDefaultThinkingLevelForModel(effectiveNext);
+    const autoBudget = autoEffort === 'low' ? 1024 : autoEffort === 'high' ? 8192 : 2048;
+    setThinkingLevel(autoEffort);
+    saveThinkingLevel(autoEffort);
+    setThinkingBudget(autoBudget);
+    saveThinkingBudget(autoBudget);
   };
 
   const [staffBrainModel, setStaffBrainModel] = useState<string>(() => {
@@ -8729,7 +8735,7 @@ export default function App() {
         }}
         customApiKey={customApiKey}
         onChangeCustomApiKey={handleChangeCustomApiKey}
-        activeBrainModel={selectedPresetModel === 'custom' ? customModelId : selectedPresetModel}
+        activeBrainModel={activeModelId}
         onChangeActiveBrainModel={handleChangeActiveBrainModel}
         staffBrainModel={staffBrainModel}
         onChangeStaffBrainModel={handleChangeStaffBrainModel}

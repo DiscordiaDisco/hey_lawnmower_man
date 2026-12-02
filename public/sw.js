@@ -56,7 +56,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.includes('/node_modules/') ||
     url.pathname.startsWith('/src/') ||
     url.pathname.endsWith('.tsx') ||
-    url.pathname.endsWith('.ts')
+    url.pathname.endsWith('.ts') ||
+    url.pathname.endsWith('/sw.js')
   ) {
     return;
   }
@@ -64,7 +65,7 @@ self.addEventListener('fetch', (event) => {
   // Navigation requests: network-first with cached shell fallback for offline launches
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request, { cache: 'no-cache' })
         .then((networkRes) => {
           if (networkRes && networkRes.ok) {
             const copy = networkRes.clone();

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'argon-sanctuary-pwa-v2';
+const CACHE_VERSION = 'argon-sanctuary-pwa-v3';
 
 const PRECACHE_PATHS = [
   './',
